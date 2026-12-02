@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from botocore.exceptions import ClientError
+from pydantic import PostgresDsn
 from sqlalchemy.exc import InvalidatePoolError
 
 from app.shared.configuration import Settings
@@ -27,7 +28,7 @@ def bloquear_transporte_sdk() -> Iterator[None]:
         yield
 
 
-def _respuesta(version: int = 1, valor: str = CANARIO, **cambios: object) -> dict[str, object]:
+def _respuesta(version: int = 1, valor: str = CANARIO, /, **cambios: object) -> dict[str, object]:
     return {
         "Parameter": {
             "ARN": ARN,
@@ -40,16 +41,13 @@ def _respuesta(version: int = 1, valor: str = CANARIO, **cambios: object) -> dic
     }
 
 
-def _settings(**overrides: object) -> Settings:
+def _settings(*, database_url: str = URL) -> Settings:
     return Settings(
-        **{
-            "database_url": URL,
-            "database_parameter_arn": ARN,
-            "storage_provider": "s3",
-            "storage_bucket": "blog-test",
-            "public_site_base_url": "http://localhost:8081",
-            **overrides,
-        }
+        database_url=PostgresDsn(database_url),
+        database_parameter_arn=ARN,
+        storage_provider="s3",
+        storage_bucket="blog-test",
+        public_site_base_url="http://localhost:8081",
     )
 
 
