@@ -98,6 +98,8 @@ def _arbol_valido(raiz: Path) -> Path:
     _escribir(raiz, "app/__init__.py")
     _escribir(raiz, "app/main.py")
     _escribir(raiz, "app/lambda_handler.py")
+    # D-23 amplia el contrato del artefacto en Task032: el layout incluye la CA.
+    _escribir(raiz, "app/certificates/rds-us-east-2-bundle.pem")
     _escribir(raiz, "fastapi/__init__.py")
     _escribir(raiz, "fastapi-0.141.1.dist-info/METADATA")
     _escribir(raiz, "mangum/__init__.py")

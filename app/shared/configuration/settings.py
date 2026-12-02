@@ -113,6 +113,11 @@ class Settings(BaseSettings):
     database_url: Annotated[PostgresDsn, Field(repr=False)] = Field(
         description="URL de conexion a PostgreSQL. Obligatoria: sin ella el proceso no arranca.",
     )
+    database_parameter_arn: str | None = Field(
+        default=None,
+        pattern=r"^arn:aws:ssm:us-east-2:[0-9]{12}:parameter/[a-z][a-z0-9-]+/datos/blog_app$",
+        description="Referencia del único SecureString que puede leer Lambda para PostgreSQL.",
+    )
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_pool_max_overflow: int = Field(default=5, ge=0, le=50)
     database_pool_recycle_seconds: int = Field(default=1800, ge=60)
@@ -390,6 +395,31 @@ class Settings(BaseSettings):
                 "BLOG_STORAGE_PROVIDER=minio exige "
                 + ", ".join(f"BLOG_STORAGE_{nombre.upper()}" for nombre in faltantes)
             )
+        return self
+
+    @model_validator(mode="after")
+    def _require_passwordless_rds_reference(self) -> Self:
+        if self.database_parameter_arn is None:
+            return self
+        partes = urlsplit(str(self.database_url))
+        if (
+            partes.scheme not in {"postgresql", "postgresql+psycopg"}
+            or partes.username != "blog_app"
+            or partes.password is not None
+            or partes.port != 5432
+            or not re.fullmatch(
+                r"[a-z0-9-]+[.][a-z0-9-]+[.]us-east-2[.]rds[.]amazonaws[.]com",
+                partes.hostname or "",
+            )
+            or not re.fullmatch(r"/[a-z_][a-z0-9_]*", partes.path)
+            or partes.query
+            or partes.fragment
+        ):
+            raise ValueError(
+                "SSM exige destino RDS regional de blog_app y URL sin contraseña ni opciones"
+            )
+        if self.database_echo:
+            raise ValueError("La conexión de blog_app por SSM exige SQL echo deshabilitado")
         return self
 
     @property

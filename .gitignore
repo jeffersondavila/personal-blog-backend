@@ -8,6 +8,8 @@
 !.env.example
 secrets/
 *.pem
+# CA PUBLICA de RDS exigida por D-23; el empaquetador exige su SHA-256 exacto.
+!app/certificates/rds-us-east-2-bundle.pem
 *.key
 credentials
 credentials.json

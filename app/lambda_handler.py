@@ -72,6 +72,7 @@ from mangum import Mangum
 from mangum.types import ASGI
 
 from app.main import app
+from app.shared.configuration import get_settings
 
 # El bucle de eventos del proceso se establece **aqui**, una sola vez, al
 # importar el modulo. No es un detalle de conveniencia.
@@ -124,4 +125,8 @@ def crear_handler(aplicacion: ASGI) -> Mangum:
 
 #: Punto de entrada de la funcion Lambda. Envuelve **la misma** instancia que
 #: ejecuta uvicorn en local: no hay una segunda aplicacion.
+_configuracion = get_settings()
+if _configuracion.app_env == "production" and _configuracion.database_parameter_arn is None:
+    raise RuntimeError("Lambda de producción exige la referencia SSM de blog_app")
+
 handler = crear_handler(app)
