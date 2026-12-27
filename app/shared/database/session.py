@@ -27,11 +27,12 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.shared.configuration import Settings, get_settings
+from app.shared.database.credenciales import configurar_motor
 
 
 def create_database_engine(settings: Settings) -> Engine:
     """Crea un motor de SQLAlchemy a partir de la configuracion recibida."""
-    return create_engine(
+    motor = create_engine(
         settings.sqlalchemy_url,
         echo=settings.database_echo,
         pool_pre_ping=True,
@@ -41,6 +42,7 @@ def create_database_engine(settings: Settings) -> Engine:
         connect_args={"connect_timeout": settings.database_connect_timeout_seconds},
         future=True,
     )
+    return configurar_motor(motor, settings)
 
 
 @lru_cache(maxsize=1)

@@ -42,7 +42,7 @@ dependencies = [
     "boto3==1.43.82",
     # Decodificacion, validacion real y miniaturas de imagen (`Task/010`).
     # No se implementa un parser de JPEG/PNG propio.
-    "pillow==12.3.0",
+    "pillow==13.0.0",
     # Hash de contrasenas con Argon2id (`Task/011`, decision D-011-F). Es la
     # recomendacion vigente de OWASP y aporta verificacion y deteccion de
     # rehash; escribir la serializacion de sal y parametros a mano sobre
