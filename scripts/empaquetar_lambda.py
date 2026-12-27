@@ -203,7 +203,11 @@ NOMBRES_PROHIBIDOS: Final = frozenset(
 #: TLS; sin esta excepcion el gate rechazaria una dependencia legitima del lock.
 #: La excepcion es por ruta exacta, de modo que cualquier otro `.pem` sigue
 #: rompiendo la construccion.
-PEM_PERMITIDOS: Final = frozenset({"botocore/cacert.pem"})
+RUTA_CA_RDS: Final = "app/certificates/rds-us-east-2-bundle.pem"
+SHA256_CA_RDS: Final = "d46e1bdfda05c8e7644e50930806a19b139a222542bf0348082fb59ece2b5fa5"
+# D-23 exige esta CA publica dentro del ZIP. La ruta sola no basta: se verifica
+# el pin de sus bytes en construccion y al leer el ZIP. No admite claves privadas.
+PEM_PERMITIDOS: Final = frozenset({"botocore/cacert.pem", RUTA_CA_RDS})
 
 #: Prefijos que delatan un *layout* equivocado. `python/` es el prefijo de las
 #: **layers** de Lambda, y esta tarea no crea layers.
@@ -216,8 +220,13 @@ PREFIJOS_DE_LAYOUT_PROHIBIDOS: Final = (
     "var/task/",
 )
 
-#: Sin estos tres archivos en la raiz el artefacto no es desplegable.
-ARCHIVOS_REQUERIDOS: Final = ("app/__init__.py", "app/main.py", "app/lambda_handler.py")
+#: El handler y el trust store de D-23 son parte del contrato del artefacto.
+ARCHIVOS_REQUERIDOS: Final = (
+    "app/__init__.py",
+    "app/main.py",
+    "app/lambda_handler.py",
+    RUTA_CA_RDS,
+)
 
 #: Directorios de cache y *bytecode* que la normalizacion elimina antes de
 #: recolectar entradas.
@@ -482,6 +491,13 @@ def verificar_cabeceras(cabeceras: Iterable[tuple[str, bytes]]) -> None:
                 f"arquitectura incompatible en {ruta!r}: e_machine={maquina}, "
                 f"se esperaba {ARQUITECTURA_ELF} (x86-64)"
             )
+
+
+def verificar_ca_rds(contenido: bytes) -> None:
+    """Contrato D-23: verifica los bytes del bundle regional publico."""
+    if hashlib.sha256(contenido).hexdigest() != SHA256_CA_RDS:
+        # No imprimir el contenido: podria ser material privado mal ubicado.
+        raise ErrorDeEmpaquetado("CA_RDS_INTEGRIDAD: bundle regional ausente o alterado")
 
 
 def verificar_binarios(entradas: Iterable[Entrada]) -> None:
@@ -777,6 +793,7 @@ def construir_en_linux(fuente: Path, salida: Path, trabajo: Path) -> dict[str, A
     verificar_rutas(rutas)
     verificar_layout(rutas)
     verificar_contenido(rutas)
+    verificar_ca_rds((arbol / RUTA_CA_RDS).read_bytes())
     verificar_binarios(entradas)
     verificar_inventario(esperadas=distribuciones, instaladas=distribuciones_instaladas(arbol))
 
@@ -971,6 +988,7 @@ def verificar(destino: Path) -> int:
         verificar_rutas(rutas)
         verificar_layout(rutas)
         verificar_contenido(rutas)
+        verificar_ca_rds(archivo.read(RUTA_CA_RDS))
 
         if rutas != sorted(rutas):
             raise ErrorDeEmpaquetado("las entradas del ZIP no van en orden lexicografico")

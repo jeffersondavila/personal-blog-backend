@@ -61,6 +61,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.pool import NullPool
 
 from app.shared.configuration import Settings, get_settings
+from app.shared.database.credenciales import configurar_motor
 from app.shared.logging import get_logger
 from app.shared.storage import ErrorDeAlmacenamiento, ObjectStorage
 from app.shared.storage.fabrica import obtener_almacenamiento
@@ -170,12 +171,13 @@ def motor_de_sonda(configuracion: Settings) -> Engine:
     tiene sentido que una comprobacion de salud retenga conexiones del pool que
     las peticiones reales necesitan.
     """
-    return create_engine(
+    motor = create_engine(
         configuracion.sqlalchemy_url,
         poolclass=NullPool,
         connect_args={"connect_timeout": SEGUNDOS_DE_CONEXION_DE_LA_SONDA},
         future=True,
     )
+    return configurar_motor(motor, configuracion)
 
 
 async def comprobar_base_de_datos(

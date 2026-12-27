@@ -48,6 +48,10 @@ PYTHON='3.12'
 # Retirar la excepcion cuando FECHA_DEL_INDICE la alcance.
 FECHA_DE_URLLIB3='2026-09-16T00:00:00Z'
 
+# Pillow 13.0.0 corrige los hallazgos de Task/032 y se publico el 2026-10-16.
+# Su corte propio conserva la foto de todas las demas dependencias.
+FECHA_DE_PILLOW='2026-10-17T00:00:00Z'
+
 # `--quiet` solo evita que uv repita el lock entero por la salida estandar. No
 # aparece en la cabecera que uv escribe dentro del archivo, asi que el contenido
 # generado es identico con la bandera y sin ella.
@@ -58,6 +62,8 @@ uv pip compile pyproject.toml --quiet \
   --exclude-newer "$FECHA_DEL_INDICE" \
   --exclude-newer-package "urllib3=$FECHA_DE_URLLIB3" \
   --upgrade-package urllib3 \
+  --exclude-newer-package "pillow=$FECHA_DE_PILLOW" \
+  --upgrade-package pillow \
   --output-file requirements.lock
 
 uv pip compile pyproject.toml --extra dev --quiet \
@@ -67,4 +73,6 @@ uv pip compile pyproject.toml --extra dev --quiet \
   --exclude-newer "$FECHA_DEL_INDICE" \
   --exclude-newer-package "urllib3=$FECHA_DE_URLLIB3" \
   --upgrade-package urllib3 \
+  --exclude-newer-package "pillow=$FECHA_DE_PILLOW" \
+  --upgrade-package pillow \
   --output-file requirements-dev.lock
