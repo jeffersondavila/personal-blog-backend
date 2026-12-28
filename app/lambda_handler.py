@@ -26,12 +26,10 @@ importa para este backend:
   visible**; por eso hay una integracion real que lo vigila.
 - `rawQueryString` llega a `scope["query_string"]` sin reinterpretarse.
 
-Lo que **no** hace: decidir nada sobre API Gateway. El *stage*, el dominio y el
-tratamiento del *base path* son de `Task/033`. Por eso aqui no se configura
-`api_gateway_base_path`: anadirlo hoy seria fijar por la puerta de atras una
-decision que no es de esta tarea. Si produccion acabara usando un *stage*
-nombrado, `rawPath` traeria el prefijo del *stage* y **esa** seria la tarea que
-lo trate.
+Lo que **no** hace: decidir nada sobre API Gateway. `Task/033` publica la API en
+el *stage* `$default`, que no anade ningun prefijo a `rawPath`; por eso aqui no se
+configura `api_gateway_base_path`. Con un *stage* nombrado si haria falta. El
+dominio es de `Task/035`.
 
 Por que `lifespan="off"`
 ------------------------
