@@ -260,13 +260,20 @@ jobs:
         run: pytest -W error --durations=15
 
       # S-09 backend. Sin umbrales inventados, sin `|| true` y sin exclusiones:
-      # si aparece una vulnerabilidad conocida, el paso falla. Se auditan los
-      # dos locks porque el de desarrollo tambien se ejecuta en esta maquina.
+      # si aparece una vulnerabilidad conocida, el paso falla, salvo que coincida
+      # con una aceptacion temporal exacta y vigente (README, 10.3). El codigo de
+      # salida de `pip-audit` no se descarta: el control exige que sea coherente
+      # con el informe, y sin informe tambien falla. Se auditan los dos locks
+      # porque el de desarrollo tambien se ejecuta en esta maquina.
       - name: Audit Python dependencies (S-09)
         run: |
           set -euo pipefail
-          uv tool run --from "pip-audit==${VERSION_DE_PIP_AUDIT}" pip-audit --strict --requirement requirements.lock
-          uv tool run --from "pip-audit==${VERSION_DE_PIP_AUDIT}" pip-audit --strict --requirement requirements-dev.lock
+          for lock in requirements.lock requirements-dev.lock; do
+            codigo=0
+            uv tool run --from "pip-audit==${VERSION_DE_PIP_AUDIT}" pip-audit --strict --requirement "$lock" \
+              --format json --output "/tmp/$lock.json" || codigo=$?
+            python -m scripts.auditar_dependencias lock "$lock" "/tmp/$lock.json" "$codigo"
+          done
 
       - name: Build the image
         run: docker build --tag "$IMAGEN_DE_LA_CI" .
@@ -287,6 +294,15 @@ jobs:
       # un informe, y el gate real es el paso siguiente. No oculta nada.
       - name: Image vulnerability inventory
         run: trivy image --scanners vuln --severity LOW,MEDIUM,HIGH,CRITICAL --format table "$IMAGEN_DE_LA_CI"
+
+      # `pip-audit` no publica la severidad y Trivy si: una aceptacion temporal
+      # se comprueba tambien aqui, sobre la imagen construida. No sustituye al
+      # gate del paso siguiente, que juzga todo lo demas.
+      - name: Temporary acceptances in the image (S-09)
+        run: |
+          set -euo pipefail
+          trivy image --scanners vuln --format json --output /tmp/imagen.json "$IMAGEN_DE_LA_CI"
+          python -m scripts.auditar_dependencias imagen /tmp/imagen.json
 
       # Gate real. `--ignore-unfixed` descarta unicamente lo que hoy NO puede
       # arreglarse —paquetes de la base Debian sin version corregida aguas

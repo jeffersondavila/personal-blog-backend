@@ -417,6 +417,26 @@ auditoría de dependencias con `pip-audit`, construcción de la imagen y escaneo
 PostgreSQL y MinIO son **efímeros del propio runner**: nacen y mueren con él, no usan
 ningún secreto del proyecto y no tocan nada del entorno local.
 
+**Aceptación temporal vigente: Pillow 13.0.0, CVE-2026-137940 (MEDIUM). No está corregido.**
+
+| | |
+| --- | --- |
+| Riesgo | Una división o un módulo de `ImageMath` con `INT32_MIN` entre −1 termina el proceso. La aplicación no usa `ImageMath` |
+| Motivo | Recuperar la CI: no hay versión corregida publicada. La aceptó el propietario el 2026-12-27 |
+| Revisión | 2027-01-02 |
+| Vence | Después del 2027-01-09 (UTC) |
+| Corrección esperada | Pillow 13.1.0, prevista para el 2027-01-02 |
+
+[`scripts/auditar_dependencias.py`](scripts/auditar_dependencias.py) compara el CVE, el paquete, la
+severidad, la versión instalada, la versión corregida y el artefacto —los dos *locks* y la imagen—, e
+imprime el hallazgo en cada ejecución. La CI vuelve a fallar si la aceptación vence, si aparece otro
+hallazgo o si cambia cualquiera de esos datos, incluida la publicación de una versión corregida. Una CI
+verde no autoriza un despliegue: el gate de Lambda de `personal-blog-infra` no usa esta aceptación.
+
+Para adoptar la corrección, en un mismo cambio: fijar la versión en `pyproject.toml`, mover
+`FECHA_DE_PILLOW` y regenerar los *locks* con `scripts/generar-locks.sh`, y retirar la entrada de
+`ACEPTACIONES` junto con esta nota y su prueba.
+
 La suite corre **secuencial a propósito**. No es seguro repartirla entre procesos que
 compartan la misma base de datos —**R-37**—, así que el workflow no usa `matrix`, ni
 `pytest-xdist`, ni particiones. El bloque `concurrency` cancela ejecuciones superadas de la
