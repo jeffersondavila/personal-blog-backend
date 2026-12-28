@@ -101,6 +101,11 @@ def test_un_svg_no_llega_a_considerarse_una_imagen() -> None:
 
 
 # --- I-06 y I-07 -----------------------------------------------------------
+def test_el_limite_es_de_cuatro_mebibytes() -> None:
+    """DH-033-12: a 5 MiB la peticion no cabe en una invocacion de Lambda."""
+    assert TAMANO_MAXIMO_BYTES == 4 * 1024 * 1024
+
+
 def test_el_tamano_limite_exacto_se_acepta() -> None:
     validada = validar_imagen(imagenes.png_de_exactamente(TAMANO_MAXIMO_BYTES))
 

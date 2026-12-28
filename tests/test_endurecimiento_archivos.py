@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import json
 from collections.abc import Iterator
 from io import BytesIO
 
@@ -11,7 +13,14 @@ from PIL import Image
 
 from app.modules.media.domain.errores import ImagenInvalidaError
 from app.modules.media.domain.validacion import TAMANO_MAXIMO_BYTES, validar_imagen
+from app.shared.security.http import LIMITE_CUERPO_DE_SUBIDA
 from tests import imagenes
+from tests.eventos_lambda import evento_http_api_v2
+
+#: Lo que admite una invocacion sincrona de Lambda, con el evento entero.
+MAXIMO_DE_LAMBDA = 6 * 1024 * 1024
+#: Lo que admite API Gateway entre la linea de peticion y todas las cabeceras.
+MAXIMO_DE_CABECERAS = 10_240
 
 
 def test_png_con_crc_incorrecto_se_rechaza_aunque_sus_pixeles_decodifiquen() -> None:
@@ -26,6 +35,23 @@ def test_png_con_crc_incorrecto_se_rechaza_aunque_sus_pixeles_decodifiquen() -> 
         assert imagen.size == (8, 8)
     with pytest.raises(ImagenInvalidaError):
         validar_imagen(corrupto)
+
+
+def test_el_mayor_cuerpo_admitido_cabe_en_una_invocacion_de_lambda() -> None:
+    """API Gateway entrega el archivo en base64, que ocupa un tercio mas (DH-033-12).
+
+    Si no cupiera, la peticion nunca llegaria al backend y el panel solo veria un
+    fallo de red. El margen incluye las cabeceras mas grandes que admite el gateway.
+    """
+    assert LIMITE_CUERPO_DE_SUBIDA == TAMANO_MAXIMO_BYTES + 64 * 1024
+    evento = evento_http_api_v2(
+        metodo="POST",
+        ruta="/api/v1/admin/media",
+        cabeceras={"content-type": "multipart/form-data; boundary=" + "x" * MAXIMO_DE_CABECERAS},
+        cuerpo=base64.b64encode(bytes(LIMITE_CUERPO_DE_SUBIDA)).decode("ascii"),
+    )
+
+    assert len(json.dumps(evento).encode("utf-8")) < MAXIMO_DE_LAMBDA
 
 
 @pytest.mark.parametrize("con_longitud", [True, False])
