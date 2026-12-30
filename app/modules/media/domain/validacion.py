@@ -18,8 +18,10 @@ Politica (decisiones D-010-E y D-010-F)
 - **Formatos: JPEG, PNG y WebP.** Cubren todo lo que el MVP publica. **SVG
   queda fuera por seguridad**: es XML con capacidad de script. GIF queda fuera
   porque la animacion complica la miniatura y ningun flujo la pide.
-- **Tamano: 5 MiB.** Una fotografia de portada holgada, y una cota al cuerpo de
-  la peticion.
+- **Tamano: 4 MiB.** Una fotografia de portada holgada, y una cota al cuerpo de
+  la peticion. Eran 5 MiB hasta `Task/033` (DH-033-12): API Gateway entrega el
+  cuerpo a Lambda en base64, y con 5 MiB el evento supera los 6 MB que admite
+  una invocacion.
 - **Pixeles: 40 millones.** Guarda contra una *decompression bomb*: un PNG de
   68 bytes puede declarar 40000 x 40000.
 
@@ -56,8 +58,8 @@ FORMATOS_PERMITIDOS: Final[dict[str, tuple[str, str]]] = {
     "WEBP": ("image/webp", "webp"),
 }
 
-#: 5 MiB (decision D-010-F).
-TAMANO_MAXIMO_BYTES: Final = 5 * 1024 * 1024
+#: 4 MiB (decision D-010-F, reducida de 5 a 4 MiB por DH-033-12).
+TAMANO_MAXIMO_BYTES: Final = 4 * 1024 * 1024
 
 #: 40 millones de pixeles: por encima de 8000 x 5000 aproximadamente.
 PIXELES_MAXIMOS: Final = 40_000_000
