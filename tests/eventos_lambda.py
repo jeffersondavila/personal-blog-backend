@@ -16,9 +16,8 @@ Los campos son los que documenta AWS para el *payload format* 2.0. El adaptador
 lee de el `version`, `requestContext.http.{method,path,sourceIp}`,
 `rawQueryString`, `headers`, `cookies`, `body` e `isBase64Encoded`.
 
-`stage` lleva `$default` **solo porque el evento necesita un valor**: `Task/023`
-no decide que *stage* tendra produccion. Esa decision, y el tratamiento del
-*base path* que un *stage* nombrado exigiria, son de `Task/033`.
+`stage` lleva `$default`, el que `Task/033` fija para produccion: no anade ningun
+prefijo a la ruta.
 """
 
 from __future__ import annotations

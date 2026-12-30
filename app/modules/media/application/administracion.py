@@ -41,7 +41,7 @@ class ArchivoRecibido:
 
     Se lee entero antes de llamar al caso de uso porque la validacion de
     `Task/010` **decodifica** la imagen, y decodificar exige tener los bytes. El
-    limite de tamano lo aplica esa misma validacion (5 MiB), asi que no hay
+    limite de tamano lo aplica esa misma validacion (4 MiB), asi que no hay
     ninguna ruta por la que un archivo mayor llegue a almacenarse.
     """
 

@@ -14,9 +14,10 @@ from app.shared.configuration import Settings
 from app.shared.errors.handlers import build_error_response, request_id_de
 from app.shared.logging.middleware import CorrelacionDePeticiones
 
-# Incluye el sobre multipart. El limite del ARCHIVO sigue siendo 5 MiB en
-# dominio; aqui se acota la recepcion antes de que el parser use RAM/disco.
-LIMITE_CUERPO_DE_SUBIDA: Final = 5 * 1024 * 1024 + 64 * 1024
+# Incluye el sobre multipart. El limite del ARCHIVO es de 4 MiB en dominio;
+# aqui se acota la recepcion antes de que el parser use RAM/disco. En base64, el
+# mayor cuerpo admitido cabe en los 6 MB de una invocacion de Lambda (DH-033-12).
+LIMITE_CUERPO_DE_SUBIDA: Final = 4 * 1024 * 1024 + 64 * 1024
 
 
 class CabecerasDeSeguridad:

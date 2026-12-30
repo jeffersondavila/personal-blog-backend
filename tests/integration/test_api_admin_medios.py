@@ -131,6 +131,21 @@ def test_un_archivo_que_no_es_imagen_se_rechaza(
     assert sesion_de_pruebas.execute(select(func.count()).select_from(MediaAsset)).scalar_one() == 0
 
 
+def test_una_imagen_de_exactamente_cuatro_mebibytes_se_acepta(
+    cliente_administrativo_con_medios: TestClient, sesion_de_pruebas: Session
+) -> None:
+    """El limite anunciado en el panel se puede usar entero (DH-033-12)."""
+    administrador_con_sesion(cliente_administrativo_con_medios, sesion_de_pruebas)
+    justa = png_de_exactamente(4 * 1024 * 1024)
+
+    respuesta = cliente_administrativo_con_medios.post(
+        MEDIOS, files={"archivo": ("justa.png", justa, "image/png")}
+    )
+
+    assert respuesta.status_code == 201, respuesta.text
+    assert respuesta.json()["size_bytes"] == 4 * 1024 * 1024
+
+
 def test_un_archivo_mayor_que_el_limite_atraviesa_el_transporte_y_lo_rechaza_el_dominio(
     cliente_administrativo_con_medios: TestClient, sesion_de_pruebas: Session
 ) -> None:
